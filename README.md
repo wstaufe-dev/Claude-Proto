@@ -40,20 +40,40 @@ Double-click files in the project folder:
 | File | What it does |
 |---|---|
 | `Setup.bat` | One time (and after updating the project): checks Node.js and installs packages. |
-| `Play Prototype.bat` | Starts the game and opens it in your browser. Keep its window open while playing; close it to stop. |
+| `Export Math Config.bat` | Writes `math/proto_v2.config.json` from the saved workbook. Save in Excel first; the workbook can stay open. A running prototype reloads by itself. |
 | `Run Simulation.bat` | Asks for rounds and seed, then simulates the exported math. |
-| `Install Excel Tools.bat` | Adds (or refreshes) the macros and the Tools and Sim Results tabs in the workbook. Close Excel first. |
+| `Import Sim Results.bat` | Loads `reports/sim-latest.txt` into the workbook's **Sim Results** tab. To load an older report, drag it from `reports/` onto this file. |
+| `Play Prototype.bat` | Starts the game and opens it in your browser. Keep its window open while playing; close it to stop. |
+| `Install Excel Tools.bat` | Adds (or refreshes) the macro buttons and the Tools and Sim Results tabs in the workbook. Close Excel first. |
 
-Buttons on the workbook's **Tools** tab:
+Typical loop: edit the math and save → **Export Math Config** (button or
+batch file) → `Run Simulation.bat` → **Import Sim Results** (button or batch
+file) → `Play Prototype.bat`.
+
+**How Import Sim Results.bat works.** It runs Excel from outside the
+workbook. If the workbook is open in Excel, it fills in the Sim Results tab
+there and you save it yourself. Otherwise it opens the workbook hidden, fills
+in the tab, saves and closes it. If the workbook is open in a way it can't
+reach (for example read-only), it stops with a message and changes nothing.
+
+### Macro buttons in the workbook
+
+`Install Excel Tools.bat` adds a **Tools** tab with buttons that do the same
+jobs from inside Excel:
 
 | Button | What it does |
 |---|---|
-| Export Math Config | Saves the workbook and writes `math/proto_v2.config.json`. A running prototype reloads by itself. |
+| Export Math Config | Checks the math, saves the workbook and writes `math/proto_v2.config.json`. |
 | Import Sim Results | Loads `reports/sim-latest.txt` into the **Sim Results** tab. |
 | Import Other Results… | Loads an older report you pick from `reports/`. |
 
-Typical loop: edit the math → **Export Math Config** → `Run Simulation.bat` →
-**Import Sim Results** → `Play Prototype.bat`.
+The macros run entirely inside Excel: they start no other programs, which
+company security settings often block. **Export Math Config** reads the math
+tables, runs the same checks as the command-line exporter, and writes the
+JSON itself, including the workbook's SHA-256 fingerprint. If anything is
+wrong it lists every problem and writes nothing. These checks copy
+`tools/export-config.ts` and `src/engine/config.ts`, so a change to the
+workbook's tables needs the same change in `tools/excel/ProtoTools.bas`.
 
 ### First-time setup
 
@@ -86,8 +106,10 @@ changes to refresh the macros in the `.xlsm`. Then do step 5 below.
    the **Tools** tab with the buttons.
 4. **File → Save As** → type **Excel Macro-Enabled Workbook (*.xlsm)** →
    save as `math/Proto_v2.xlsm`.
-5. Commit `Proto_v2.xlsm` and delete `Proto_v2.xlsx`, so there's one
-   workbook. The exporter uses the `.xlsm` whenever it exists.
+5. Commit `Proto_v2.xlsm`. The exporters use the `.xlsm` whenever it
+   exists, so edit the math there; `Proto_v2.xlsx` is kept as a copy without
+   macros. If you change the math, update both or tell Claude which one is
+   current.
 
 If Excel shows "Microsoft has blocked macros", unblock the file (step 2 of
 the first-time setup) or add the project folder under **File → Options →

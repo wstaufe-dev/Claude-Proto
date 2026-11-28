@@ -22,10 +22,16 @@ Do this without being asked, and tell the user it was republished.
 ## Working rules
 
 - Math data lives in `math/Proto_v2.xlsx`; rules in `docs/RULES.md`. Keep both in sync.
-- If `math/Proto_v2.xlsm` exists, it replaces the `.xlsx` and holds the Excel
-  tool macros (source: `tools/excel/ProtoTools.bas`). Edit it only with a tool
-  that keeps the VBA project (e.g. openpyxl with `keep_vba=True`); ExcelJS
-  drops macros, so never write the workbook back with ExcelJS.
+- If `math/Proto_v2.xlsm` exists, it is the math source and holds the Excel
+  tool macros (source: `tools/excel/ProtoTools.bas`); `Proto_v2.xlsx` is kept
+  as a copy without macros, with matching math. Edit the `.xlsm` only with a
+  tool that keeps the VBA project (e.g. openpyxl with `keep_vba=True`);
+  ExcelJS drops macros, so never write the workbook back with ExcelJS.
+- The macro **Export Math Config** builds and checks the JSON itself, in VBA
+  (no outside programs: the designer's laptop blocks them). Its table reading
+  and checks copy `tools/export-config.ts` and `src/engine/config.ts`; change
+  all three together. `Export Math Config.bat` and `Import Sim Results.bat`
+  do the same jobs without macros; keep them working.
 - The `.bat`, `.bas` and `.ps1` files must keep CRLF line endings
   (`.gitattributes` marks them `-text`).
 - All award logic belongs in `src/engine/`; `web/` only animates engine events.
