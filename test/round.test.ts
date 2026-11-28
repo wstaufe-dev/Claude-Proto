@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  breakdownTotal, cashIn, cashOut, createState, playRound, SeededRandom, SettlementError, settleRound,
+  breakdownTotal, cashIn, cashOut, createState, playRound, MersenneTwister, SettlementError, settleRound,
   type GameConfig, type GameEvent, type HnsRespinEvent,
 } from '../src/engine/index.ts';
 import { customConfig, realConfig } from './helpers.ts';
@@ -10,7 +10,7 @@ const BIG = 1e12;
 /** Base reels where every stop shows the given symbol on each reel (3-stop strips). */
 const solidReels = (...perReel: string[]) => perReel.map((s) => [s, s, s]);
 const play = (cfg: GameConfig, seed = 1, state = createState(cfg, BIG)) => {
-  const result = playRound(cfg, state, new SeededRandom(seed));
+  const result = playRound(cfg, state, new MersenneTwister(seed));
   settleRound(state, result);
   return { result, state };
 };
@@ -22,7 +22,7 @@ describe('wager, meters and settlement', () => {
 
   it('debits the bet and credits the win only on settlement', () => {
     const state = createState(cfg, 1000);
-    const result = playRound(cfg, state, new SeededRandom(3));
+    const result = playRound(cfg, state, new MersenneTwister(3));
     expect(state.credits).toBe(1000 - cfg.bet);
     settleRound(state, result);
     expect(state.credits).toBe(1000 - cfg.bet + result.totalWin);
@@ -32,7 +32,7 @@ describe('wager, meters and settlement', () => {
     const state = createState(cfg, BIG);
     const major = cfg.jackpots.findIndex((j) => j.name === 'Major');
     for (let i = 0; i < 10; i++) {
-      const r = playRound(cfg, state, new SeededRandom(100 + i));
+      const r = playRound(cfg, state, new MersenneTwister(100 + i));
       settleRound(state, r);
       if (r.jackpotWins.length) return; // a jackpot win resets a meter; the scenario below covers that
     }
@@ -42,16 +42,16 @@ describe('wager, meters and settlement', () => {
 
   it('rejects stale, duplicate and out-of-order settlement', () => {
     const state = createState(cfg, BIG);
-    const r1 = playRound(cfg, state, new SeededRandom(1));
-    expect(() => playRound(cfg, state, new SeededRandom(2))).toThrow(SettlementError);
+    const r1 = playRound(cfg, state, new MersenneTwister(1));
+    expect(() => playRound(cfg, state, new MersenneTwister(2))).toThrow(SettlementError);
     settleRound(state, r1);
     expect(() => settleRound(state, r1)).toThrow(SettlementError);
-    const r2 = playRound(cfg, state, new SeededRandom(2));
+    const r2 = playRound(cfg, state, new MersenneTwister(2));
     expect(() => settleRound(state, { ...r2, roundId: r1.roundId })).toThrow(SettlementError);
   });
 
   it('refuses to play without enough credits', () => {
-    expect(() => playRound(cfg, createState(cfg, 79), new SeededRandom(1))).toThrow(/Insufficient/);
+    expect(() => playRound(cfg, createState(cfg, 79), new MersenneTwister(1))).toThrow(/Insufficient/);
   });
 
   it('is deterministic for a seed', () => {
@@ -67,7 +67,7 @@ describe('cash in and cash out', () => {
     const state = createState(cfg, 0);
     cashIn(state, 5000);
     expect(state.credits).toBe(5000);
-    const r = playRound(cfg, state, new SeededRandom(1));
+    const r = playRound(cfg, state, new MersenneTwister(1));
     expect(() => cashIn(state, 5000)).toThrow(/during a round/);
     expect(() => cashOut(state)).toThrow(/during a round/);
     settleRound(state, r);
@@ -82,7 +82,7 @@ describe('MB values', () => {
   const cfg = realConfig();
   it('draws a value for every landed MB and locks those same values when Hold & Spin starts', () => {
     const state = createState(cfg, BIG);
-    const src = new SeededRandom(8);
+    const src = new MersenneTwister(8);
     let checked = 0;
     for (let i = 0; i < 20_000; i++) {
       const r = playRound(cfg, state, src);
@@ -109,7 +109,7 @@ describe('triggers', () => {
       r.fgReels = solidReels('F1', 'F2', 'F3', 'F4', 'F5');
     });
     const state = createState(cfg, BIG);
-    const result = playRound(cfg, state, new SeededRandom(1), { forceBaseStops: [0, 0, 0, 0, 0] });
+    const result = playRound(cfg, state, new MersenneTwister(1), { forceBaseStops: [0, 0, 0, 0, 0] });
     const [base, ...free] = ofType(result.events, 'spin');
     expect(base).toMatchObject({ scatterCount: 5, scatterPay: 4000, freeGamesAwarded: 6 });
     expect(free).toHaveLength(6);
@@ -126,7 +126,7 @@ describe('triggers', () => {
     });
     for (let seed = 1; seed < 200; seed++) {
       const state = createState(cfg, BIG);
-      const result = playRound(cfg, state, new SeededRandom(seed), { forceBaseStops: [0, 0, 0, 0, 0] });
+      const result = playRound(cfg, state, new MersenneTwister(seed), { forceBaseStops: [0, 0, 0, 0, 0] });
       const free = ofType(result.events, 'spin').filter((s) => s.mode === 'free');
       const retriggers = free.filter((s) => s.freeGamesAwarded > 0).length;
       expect(free.length).toBe(6 + 6 * retriggers);
@@ -143,7 +143,7 @@ describe('triggers', () => {
       r.hnsTrigger = r.hnsTrigger.map((t) => ({ ...t, yes, no }));
       r.baseReels = [['MB', 'F1', 'F2'], ['F3', 'F4', 'F5'], ['F3', 'F4', 'F5'], ['F1', 'F2', 'F3'], ['F1', 'F2', 'F3']];
     });
-    const result = playRound(cfg, createState(cfg, BIG), new SeededRandom(5), { forceBaseStops: [0, 0, 0, 0, 0] });
+    const result = playRound(cfg, createState(cfg, BIG), new MersenneTwister(5), { forceBaseStops: [0, 0, 0, 0, 0] });
     const base = ofType(result.events, 'spin')[0];
     expect(base.mbCount).toBe(1);
     expect(base.hnsTrigger).toBe(never ? null : 'draw');
@@ -155,7 +155,7 @@ describe('triggers', () => {
       r.hnsTrigger = r.hnsTrigger.map((t) => ({ ...t, yes: 0, no: 1 }));
       r.baseReels = [['MB', 'MB', 'MB'], ['MB', 'MB', 'MB'], ['F3', 'F4', 'F5'], ['F1', 'F2', 'F3'], ['F1', 'F2', 'F3']];
     });
-    const result = playRound(cfg, createState(cfg, BIG), new SeededRandom(5));
+    const result = playRound(cfg, createState(cfg, BIG), new MersenneTwister(5));
     const start = ofType(result.events, 'hnsStart')[0];
     expect(start).toMatchObject({ trigger: 'auto', respins: 3 });
     expect(start.locks.map((l) => l.cell)).toEqual([0, 1, 2, 3, 4, 5]);
@@ -167,7 +167,7 @@ describe('MB table draw', () => {
 
   it('draws Low/Mid/High about 85/10/5 per round', () => {
     const state = createState(cfg, BIG);
-    const src = new SeededRandom(11);
+    const src = new MersenneTwister(11);
     const counts = [0, 0, 0];
     const N = 100_000;
     for (let i = 0; i < N; i++) {
@@ -183,7 +183,7 @@ describe('MB table draw', () => {
     // Equal draw weights so every table gets exercised.
     const evenDraw = customConfig((r) => { r.mbTableDraw = r.mbTableDraw.map((d) => ({ ...d, weight: 1 })); });
     const state = createState(evenDraw, BIG);
-    const src = new SeededRandom(3);
+    const src = new MersenneTwister(3);
     const allowed = evenDraw.mbTables.map((t) => new Set(t.prizes.items.filter((p) => p.kind === 'credits').map((p) => (p as { credits: number }).credits)));
     let checked = 0;
     for (let i = 0; i < 20_000; i++) {
@@ -202,7 +202,7 @@ describe('Grand jackpot', () => {
   it('pays the Grand immediately when the trigger spin shows 15 MB', () => {
     const cfg = customConfig((r) => { r.baseReels = solidReels('MB', 'MB', 'MB', 'MB', 'MB'); });
     const state = createState(cfg, BIG);
-    const result = playRound(cfg, state, new SeededRandom(1));
+    const result = playRound(cfg, state, new MersenneTwister(1));
     expect(ofType(result.events, 'hnsRespin')).toHaveLength(0);
     const end = ofType(result.events, 'hnsEnd')[0];
     expect(end.lockedCount).toBe(15);
@@ -216,7 +216,7 @@ describe('Grand jackpot', () => {
       r.baseReels = [['MB', 'MB', 'MB'], ['MB', 'MB', 'MB'], ['F3', 'F4', 'F5'], ['F1', 'F2', 'F3'], ['F1', 'F2', 'F3']];
       r.hnsReel = [{ symbol: 'MB', weight: 1 }];
     });
-    const result = playRound(cfg, createState(cfg, BIG), new SeededRandom(1));
+    const result = playRound(cfg, createState(cfg, BIG), new MersenneTwister(1));
     const end = ofType(result.events, 'hnsEnd')[0];
     expect(ofType(result.events, 'hnsRespin')).toHaveLength(1);
     expect(end.lockedCount).toBe(15);
@@ -227,7 +227,7 @@ describe('Grand jackpot', () => {
 describe('Hold & Spin and round invariants over many seeded rounds', () => {
   const cfg = realConfig();
   const state = createState(cfg, BIG);
-  const src = new SeededRandom(2024);
+  const src = new MersenneTwister(2024);
   let hnsSeen = 0;
   let fgSeen = 0;
 

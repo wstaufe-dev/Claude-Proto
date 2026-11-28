@@ -3,7 +3,7 @@
  * the figures computed independently from the strips.
  */
 import { describe, expect, it } from 'vitest';
-import { createState, playRound, SeededRandom, settleRound } from '../src/engine/index.ts';
+import { createState, playRound, MersenneTwister, settleRound } from '../src/engine/index.ts';
 import { exactBase } from '../src/sim/exact.ts';
 import { realConfig } from './helpers.ts';
 
@@ -12,7 +12,7 @@ describe('simulated base game matches exact analysis', () => {
   const exact = exactBase(cfg);
   const N = 400_000;
   const state = createState(cfg, 1e12);
-  const src = new SeededRandom(77);
+  const src = new MersenneTwister(77);
 
   let lineSum = 0, lineSq = 0, scatSum = 0, scatSq = 0, fg = 0, hnsAuto = 0, hnsDraw = 0;
   for (let i = 0; i < N; i++) {

@@ -21,7 +21,7 @@ npm install                 # .npmrc sets legacy-peer-deps (works around an npm 
 npm run export-config       # after editing the workbook: validate and re-export JSON
 npm test                    # engine, simulator and parity tests (a few seconds)
 npm run typecheck
-npm run sim -- --rounds 10000000 --seed 1 [--workers 4]
+npm run sim -- --rounds 10000000 [--seed N] [--workers 4]
 npm run dev                 # play at http://localhost:5173 (Space = spin/skip, D = debug panel)
 npm run build               # static build in dist/
 ```
@@ -29,7 +29,9 @@ npm run build               # static build in dist/
 The simulator prints return by source, with exact base-game figures alongside
 for comparison, plus trigger frequencies, Hold & Spin statistics, volatility
 and the win distribution. It writes the full report to `reports/` (ignored by
-git). Results are reproducible for a given `(seed, workers, rounds)`. It also
+git). Each run is seeded from the clock, so results differ run to run; the report
+records the seed, and `--seed N` with the same workers and rounds replays a
+run exactly. It also
 writes the same report as tab-delimited text (`reports/sim-….txt`, copied to
 `reports/sim-latest.txt`) for the Excel import.
 
@@ -131,7 +133,8 @@ be in any order.
 - **Random numbers:** a `RandomSource` only supplies uint32 values. The engine
   turns them into choices itself (unbiased `randInt`, cumulative weighted
   tables).
-  - `SeededRandom` (xoshiro128**) is for simulation and replay.
+  - `MersenneTwister` (MT19937) is for simulation and seeded replay. The
+    simulator seeds it from the clock unless given `--seed`.
   - `CryptoRandom` is for live play.
   - `ScriptedRandom` and `RecordingRandom` are for tests and transcripts.
 - **Units:** awards are whole credits. Progressive meters are kept in
