@@ -3,6 +3,25 @@
  * Accumulators are plain JSON so worker results can be merged.
  */
 import { breakdownTotal, type GameConfig, type RoundResult } from '../engine/index.ts';
+import { binOf, PAYLOAD_BIN_COUNT, type ComponentDef } from './summary.ts';
+
+/**
+ * Rows of the Game Component Summary, in report order. record() fills
+ * compWin / compAwards in the same order.
+ */
+export function componentDefs(cfg: GameConfig): ComponentDef[] {
+  return [
+    { name: 'Base Game', counts: 'paid' },
+    { name: 'Bonus', counts: 'triggered' },
+    { name: 'Full Game', counts: 'paid' },
+    { name: 'Free Games', counts: 'triggered' },
+    { name: 'FG Line Wins', counts: 'paid' },
+    { name: 'FG Scatter Wins', counts: 'paid' },
+    { name: 'H & S from Base', counts: 'triggered' },
+    { name: 'H & S from FG', counts: 'triggered' },
+    ...cfg.jackpots.map((j): ComponentDef => ({ name: `${j.name} Jackpot`, counts: 'paid' })),
+  ];
+}
 
 /** Upper bounds (× bet, exclusive) of the win-size buckets; the final bucket is open-ended. */
 export const WIN_BUCKETS = [0, 1, 2, 5, 10, 20, 50, 100, 500, Infinity] as const;
@@ -42,6 +61,16 @@ export interface Stats {
   baseMbCount: number[];
   /** Rounds by win size: [=0, (0,1), [1,2), …] × bet. */
   winBuckets: number[];
+  /** Game Component Summary: total win and awards per component (componentDefs order). */
+  compWin: number[];
+  compAwards: number[];
+  /** Payloading: occurrences and win per bin (summary.ts PAYLOAD_BINS). */
+  basePayCount: number[];
+  basePayWin: number[];
+  bonusPayCount: number[];
+  bonusPayWin: number[];
+  fullPayCount: number[];
+  fullPayWin: number[];
 }
 
 export function emptyStats(cfg: GameConfig): Stats {
@@ -57,6 +86,14 @@ export function emptyStats(cfg: GameConfig): Stats {
     baseScatterCount: new Array(cfg.reels + 1).fill(0),
     baseMbCount: new Array(cells + 1).fill(0),
     winBuckets: new Array(WIN_BUCKETS.length).fill(0),
+    compWin: componentDefs(cfg).map(() => 0),
+    compAwards: componentDefs(cfg).map(() => 0),
+    basePayCount: new Array(PAYLOAD_BIN_COUNT).fill(0),
+    basePayWin: new Array(PAYLOAD_BIN_COUNT).fill(0),
+    bonusPayCount: new Array(PAYLOAD_BIN_COUNT).fill(0),
+    bonusPayWin: new Array(PAYLOAD_BIN_COUNT).fill(0),
+    fullPayCount: new Array(PAYLOAD_BIN_COUNT).fill(0),
+    fullPayWin: new Array(PAYLOAD_BIN_COUNT).fill(0),
   };
 }
 
@@ -92,8 +129,13 @@ export function record(s: Stats, r: RoundResult): void {
   for (let i = 0; i < b.jackpots.length; i++) s.jackpotPaid[i] += b.jackpots[i];
   for (const w of r.jackpotWins) s.jackpotHits[w.jackpot]++;
 
+  let fgTriggered = false;
+  let hnsBase = 0, hnsBaseTriggered = false, hnsFree = 0, hnsFreeTriggered = false;
   for (const e of r.events) {
     switch (e.type) {
+      case 'freeGamesStart':
+        fgTriggered = true;
+        break;
       case 'spin':
         if (e.mode === 'base') {
           s.baseScatterCount[e.scatterCount]++;
@@ -109,6 +151,8 @@ export function record(s: Stats, r: RoundResult): void {
         }
         break;
       case 'hnsEnd':
+        if (e.mode === 'base') { hnsBase += e.total; hnsBaseTriggered = true; }
+        else { hnsFree += e.total; hnsFreeTriggered = true; }
         s.hnsAward += e.total;
         s.hnsByTable[e.mbTable]++;
         s.hnsAwardByTable[e.mbTable] += e.total;
@@ -116,6 +160,29 @@ export function record(s: Stats, r: RoundResult): void {
         break;
     }
   }
+
+  // Game Component Summary (componentDefs order) and payloading.
+  const base = b.baseLines + b.baseScatter;
+  const fgWin = b.freeLines + b.freeScatter + hnsFree;
+  const bonusTriggered = fgTriggered || hnsBaseTriggered;
+  const bonusWin = r.totalWin - base;
+  const comp: [number, boolean][] = [
+    [base, base > 0],
+    [bonusWin, bonusTriggered],
+    [r.totalWin, r.totalWin > 0],
+    [fgWin, fgTriggered],
+    [b.freeLines, b.freeLines > 0],
+    [b.freeScatter, b.freeScatter > 0],
+    [hnsBase, hnsBaseTriggered],
+    [hnsFree, hnsFreeTriggered],
+    ...b.jackpots.map((j): [number, boolean] => [j, j > 0]),
+  ];
+  comp.forEach(([win, award], i) => { s.compWin[i] += win; if (award) s.compAwards[i]++; });
+  let bin = binOf(base, r.bet);
+  s.basePayCount[bin]++; s.basePayWin[bin] += base;
+  bin = binOf(r.totalWin, r.bet);
+  s.fullPayCount[bin]++; s.fullPayWin[bin] += r.totalWin;
+  if (bonusTriggered) { bin = binOf(bonusWin, r.bet); s.bonusPayCount[bin]++; s.bonusPayWin[bin] += bonusWin; }
 
   const x = r.totalWin / r.bet;
   let k = 0;
