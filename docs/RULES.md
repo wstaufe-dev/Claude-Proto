@@ -59,6 +59,10 @@ amounts are in credits (cr).
   per reel (in place of low symbols), so roughly 1 in 6 free-game bonuses
   reaches Hold & Spin
   with the same pays and no multiplier.
+- **Stacked M1:** every free games reel also carries stacks of 4–6 M1 in a
+  row. They replace paying symbols only; MB, SC1 and WW stay where they were,
+  so the Hold & Spin and retrigger chances are unaffected. M1 stops per reel:
+  25 / 15 / 20 / 28 / 26 (base reels: 10 / 3 / 5 / 8 / 4).
 - **Retrigger:** 3 or more SC1 adds 6 more games and pays the same 4 SC1 and
   5 SC1 credit awards.
 - Hold & Spin can trigger during free games under the same rules. Free games
@@ -100,32 +104,33 @@ open position almost never fills.
 ### MB tables
 
 Low and Mid share the credit values 40 – 4 000. High uses a wider ladder,
-160 – 8 000, so High coins vary instead of mostly showing 4 000.
+160 – 8 000, weighted towards the smaller values, so High coins vary and the
+largest ones stay rare.
 
 | Credits | Low | Mid | High |
 |---|---|---|---|
 | 40 | 3 927 | 3 159 | – |
 | 80 | 764 | 631 | – |
-| 160 | 205 | 179 | 304 |
-| 240 | 74 | 67 | 307 |
-| 320 | 79 | 76 | 310 |
-| 400 | 255 | 260 | 314 |
-| 800 | 122 | 162 | 331 |
-| 1 200 | 7 | 12 | 348 |
-| 1 600 | 10 | 23 | 367 |
-| 2 000 | – | – | 387 |
-| 2 400 | – | – | 408 |
-| 3 200 | – | – | 453 |
-| 4 000 | 90 | 964 | 503 |
-| 6 000 | – | – | 653 |
-| 8 000 | – | – | 848 |
+| 160 | 205 | 179 | 713 |
+| 240 | 74 | 67 | 692 |
+| 320 | 79 | 76 | 673 |
+| 400 | 255 | 260 | 656 |
+| 800 | 122 | 162 | 572 |
+| 1 200 | 7 | 12 | 498 |
+| 1 600 | 10 | 23 | 434 |
+| 2 000 | – | – | 379 |
+| 2 400 | – | – | 330 |
+| 3 200 | – | – | 251 |
+| 4 000 | 90 | 964 | 191 |
+| 6 000 | – | – | 96 |
+| 8 000 | – | – | 48 |
 | Mini / Minor / Major | 26 / 8 / 1 | 26 / 8 / 1 | 26 / 8 / 1 |
-| **Average credit value** | **159 cr** | **793 cr (5.0×)** | **3169 cr (20.0×)** |
+| **Average credit value** | **159 cr** | **793 cr (5.0×)** | **1190 cr (7.5×)** |
 | **Draw weight** | **85** | **10** | **5** |
 
 Every table's credit weights total 5 533, and each has Mini 26, Minor 8 and
 Major 1. The jackpot odds per MB are therefore the same in all three: the
-Major is 1 in 5 568 per MB, about 1 in 54 000 rounds overall.
+Major is 1 in 5 568 per MB, about 1 in 53 000 rounds overall.
 
 ## 6. Jackpots
 
@@ -145,29 +150,31 @@ Major is 1 in 5 568 per MB, about 1 in 54 000 rounds overall.
 
 ## 7. Math summary
 
-Measured over 100 million simulated rounds (two 50M-round seeds), at a bet of
+Measured over 100 million simulated rounds (seed 20261221), at a bet of
 80 cr.
 
 | | Target | Result |
 |---|---|---|
-| Total RTP | 90% | 89.7% ± 0.3% |
+| Total RTP | 90% | 90.0% calculated; 89.96% ± 0.28% simulated |
 | Base game (lines + scatter pays) | ≈ 35% | 35.7% (exact) |
 | Free games trigger | ≈ 1 in 120 | 1 in 121 (exact) |
 | Hold & Spin trigger (base game) | ≈ 1 in 120 | 1 in 120 (exact) |
 | Free-game bonuses that reach Hold & Spin | ≈ 1 in 6 | 1 in 6.0 |
 | MB chance per unweighted Hold & Spin position | ≈ 12% | 12% |
-| Major jackpot | ≈ 1 in 50 000 rounds | 1 in 54 000 |
+| Major jackpot | ≈ 1 in 50 000 rounds | 1 in 53 000 (calculated) |
 
 ### Where the return comes from
 
 | Source | Return |
 |---|---|
 | Base game lines + scatter | 35.7% |
-| Free games lines + scatter | 1.7% |
-| Hold & Spin credits (base / in FG) | 41.7% / 6.9% |
+| Free games lines + scatter | 14.6% |
+| Hold & Spin credits (base / in FG) | 30.8% / 5.1% |
 | Mini / Minor / Major / Grand | 0.6% / 0.5% / 1.9% / 0.8% |
 
-- Average Hold & Spin award by table: Low 25×, Mid 111×, High 432× bet.
-- Standard deviation per round is about 17× bet.
-- The Grand hit 50 times in 100M rounds (about 1 in 2 million), so its share
+- Average Hold & Spin award by table: Low 25×, Mid 110×, High 165× bet.
+- Average bonus: Hold & Spin from the base game 41×, free games 24× bet
+  (18× without a Hold & Spin, 60× with one).
+- Standard deviation per round is about 14× bet.
+- The Grand hit 48 times in 100M rounds (about 1 in 2 million), so its share
   is only approximate.

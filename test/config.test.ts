@@ -17,6 +17,23 @@ describe('loadConfig on the exported workbook', () => {
     expect(cfg.denomCents).toBe(1);
   });
 
+  it('has stacked M1s on every free games reel, with the same MB, SC1 and WW counts as before', () => {
+    const count = (strip: number[], sym: string) => strip.filter((s) => s === cfg.symbolId[sym]).length;
+    expect(cfg.fgReels.map((r) => count(r, 'MB'))).toEqual([11, 11, 12, 9, 12]);
+    expect(cfg.fgReels.map((r) => count(r, 'SC1'))).toEqual(cfg.baseReels.map((r) => count(r, 'SC1')));
+    expect(cfg.fgReels.map((r) => count(r, 'WW'))).toEqual(cfg.baseReels.map((r) => count(r, 'WW')));
+    // Stacks of 4 or more M1 in a row (read around the end of the strip).
+    const stacks = cfg.fgReels.map((r) => {
+      let n = 0;
+      for (let i = 0; i < r.length; i++) {
+        const m1 = (k: number) => r[(i + k + r.length) % r.length] === cfg.symbolId.M1;
+        if (!m1(-1) && m1(0) && m1(1) && m1(2) && m1(3)) n++;
+      }
+      return n;
+    });
+    stacks.forEach((n) => expect(n).toBeGreaterThanOrEqual(3));
+  });
+
   it('maps pays and scatter pays', () => {
     expect(cfg.linePay[cfg.symbolId.M1].slice(3)).toEqual([40, 200, 600]);
     expect(cfg.linePay[cfg.wild].every((p) => p === 0)).toBe(true);
@@ -38,7 +55,7 @@ describe('loadConfig on the exported workbook', () => {
     }
   });
 
-  it('averages Mid ≈ 5× and High ≈ 20× the Low credit value; Mid uses the Low values, High a wider range', () => {
+  it('averages Mid ≈ 5× and High ≈ 7.5× the Low credit value; Mid uses the Low values, High a wider range', () => {
     const avgCredits = (i: number) => {
       const t = cfg.mbTables[i].prizes;
       let sum = 0, w = 0;
@@ -46,7 +63,7 @@ describe('loadConfig on the exported workbook', () => {
       return sum / w;
     };
     expect(avgCredits(1) / avgCredits(0)).toBeCloseTo(5, 1);
-    expect(avgCredits(2) / avgCredits(0)).toBeCloseTo(20, 1);
+    expect(avgCredits(2) / avgCredits(0)).toBeCloseTo(7.5, 1);
     const values = (i: number) => cfg.mbTables[i].prizes.items.map((p) => JSON.stringify(p));
     expect(values(1)).toEqual(values(0));
     const credits = (i: number) => cfg.mbTables[i].prizes.items.filter((p) => p.kind === 'credits').length;
