@@ -8,6 +8,7 @@ math/Proto_v2.xlsx            math workbook (source of truth for data)
 math/proto_v2.config.json     raw export of the workbook (generated, committed)
 docs/RULES.md                 game rules the engine implements
 HANDOFF.md                    project status, open items and how to carry on
+AGENTS.md                     working rules for coding agents (CLAUDE.md adds Claude-only steps)
 tools/export-config.ts        Excel → JSON exporter
 web/                          PixiJS game (presentation adapter over the shared engine)
 src/engine/                   shared engine: config loader, RNG, evaluation, round transaction

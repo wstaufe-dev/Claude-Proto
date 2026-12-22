@@ -13,7 +13,7 @@ Last updated 2026-12-22.
 | Download as zip | https://github.com/wstaufe-dev/Claude-Proto/archive/refs/heads/ccr-6f94f30c-fsyar0.zip |
 | Rules and math results | [`docs/RULES.md`](docs/RULES.md) |
 | Setup, tools and commands | [`README.md`](README.md) |
-| Notes for Claude sessions | [`CLAUDE.md`](CLAUDE.md) |
+| Notes for coding agents | [`AGENTS.md`](AGENTS.md) (Claude also reads [`CLAUDE.md`](CLAUDE.md)) |
 
 ## What it is
 
